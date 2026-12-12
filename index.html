@@ -392,7 +392,62 @@
         </div>
       </section>
 
-      
+            <!-- 5. MATCH SUMMARY VIEW -->
+      <section id="view-summary" class="view">
+        <div class="card summary-card">
+          <div class="summary-hero">
+            <div class="trophy-icon" aria-hidden="true">🏆</div>
+            <h1 id="summaryWinnerHeadline"></h1>
+            <p id="summarySubtitle"></p>
+            <div class="summary-scoreline" id="summaryScoreline"></div>
+          </div>
+
+          <h2 class="section-title" data-i18n="roundsBreakdownTitle"></h2>
+          <div id="summaryRoundsList" class="rounds-snapshot-grid"></div>
+
+          <div class="summary-actions">
+            <button type="button" class="btn btn-primary" id="summaryPlayAgainBtn" data-i18n="playAgainBtn"></button>
+            <button type="button" class="btn btn-secondary" id="summaryChangeModeBtn" data-i18n="changeModeBtn"></button>
+            <button type="button" class="btn btn-ghost" id="summaryGoHistoryBtn" data-i18n="goHistoryBtn"></button>
+          </div>
+        </div>
+      </section>
+
+            <!-- 6. MATCH HISTORY VIEW -->
+      <section id="view-history" class="view">
+        <div class="card">
+          <div class="section-header-row wrap-row">
+            <h1 data-i18n="historyTitle"></h1>
+            <div class="history-io-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="exportJsonBtn" data-i18n="exportJsonBtn"></button>
+              <button type="button" class="btn btn-secondary btn-sm" id="importJsonBtn" data-i18n="importJsonBtn"></button>
+              <input type="file" id="importJsonFile" accept=".json,application/json" class="hidden">
+              <button type="button" class="btn btn-ghost btn-sm btn-danger-text" id="clearHistoryBtn" data-i18n="clearHistoryBtn"></button>
+            </div>
+          </div>
+
+          <p class="storage-notice" data-i18n="historyStorageNotice"></p>
+
+          <div class="history-filters">
+            <input type="search" id="historySearch" data-i18n-placeholder="searchPlaceholder">
+            <select id="historyFilterPlayer"></select>
+            <select id="historyFilterMode">
+              <option value="all" data-i18n="filterModeAll"></option>
+              <option value="pvp" data-i18n="filterModePvP"></option>
+              <option value="pvc" data-i18n="filterModePvC"></option>
+            </select>
+            <select id="historyFilterDiff">
+              <option value="all" data-i18n="filterDiffAll"></option>
+              <option value="easy" data-i18n="diffEasyName"></option>
+              <option value="mid" data-i18n="diffMidName"></option>
+              <option value="hard" data-i18n="diffHardName"></option>
+              <option value="insane" data-i18n="diffInsaneName"></option>
+            </select>
+          </div>
+
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
 
   </main>
   </div>
