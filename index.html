@@ -291,7 +291,109 @@
         </div>
       </section>
 
+            <!-- 4. GAME BOARD VIEW -->
+      <section id="view-game" class="view">
+        <div class="game-layout">
+          <!-- Match Meta Top Bar -->
+          <div class="game-topbar">
+            <div class="match-badges">
+              <span class="badge" id="gameModeBadge"></span>
+              <span class="badge badge-round" id="gameRoundBadge"></span>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="toggleInGameRulesBtn" aria-expanded="false">?</button>
+          </div>
+
+          <div id="inGameRulesDrawer" class="in-game-rules hidden">
+            <strong data-i18n="rulesTitle"></strong>
+            <ul>
+              <li data-i18n="rule1Desc"></li>
+              <li data-i18n="rule2Desc"></li>
+              <li data-i18n="rule3Desc"></li>
+              <li data-i18n="rule4Desc"></li>
+            </ul>
+          </div>
+
+          <!-- Scoreboard Cards -->
+          <div class="scoreboard">
+            <div class="score-card" id="scoreCardA">
+              <div class="score-card-head">
+                <span class="symbol-badge" id="scoreSymbolA">X</span>
+                <span class="role-tag" id="scoreRoleA"></span>
+              </div>
+              <div class="score-name" id="scoreNameA">Player X</div>
+              <div class="score-value"><strong id="scoreValA">0</strong> <span data-i18n="winsUnit"></span></div>
+            </div>
+
+            <div class="score-draws">
+              <span data-i18n="drawsLabel"></span>
+              <strong id="scoreValDraws">0</strong>
+            </div>
+
+            <div class="score-card" id="scoreCardB">
+              <div class="score-card-head">
+                <span class="symbol-badge" id="scoreSymbolB">O</span>
+                <span class="role-tag" id="scoreRoleB"></span>
+              </div>
+              <div class="score-name" id="scoreNameB">Player O</div>
+              <div class="score-value"><strong id="scoreValB">0</strong> <span data-i18n="winsUnit"></span></div>
+            </div>
+          </div>
+
+          <!-- Turn Status Pill -->
+          <div class="turn-status-wrap">
+            <div class="turn-status-pill" id="turnStatusPill" aria-live="polite">
+              <span class="turn-dot" aria-hidden="true"></span>
+              <span id="turnStatusText"></span>
+            </div>
+            <div class="vanish-legend" id="vanishLegend">
+              <span class="vanish-dot" aria-hidden="true"></span>
+              <span data-i18n="vanishHintLabel"></span>
+            </div>
+          </div>
+
+          <!-- 3x3 Board + Winning Line Overlay -->
+          <div class="board-stage">
+            <div class="board-grid" id="boardGrid" role="grid" aria-label="Vanishing Tic-Tac-Toe Board">
+              <!-- 9 cells injected or static; static keeps DOM fast and accessible -->
+              <button type="button" class="board-cell" data-cell="0" aria-label="Cell 1"></button>
+              <button type="button" class="board-cell" data-cell="1" aria-label="Cell 2"></button>
+              <button type="button" class="board-cell" data-cell="2" aria-label="Cell 3"></button>
+              <button type="button" class="board-cell" data-cell="3" aria-label="Cell 4"></button>
+              <button type="button" class="board-cell" data-cell="4" aria-label="Cell 5"></button>
+              <button type="button" class="board-cell" data-cell="5" aria-label="Cell 6"></button>
+              <button type="button" class="board-cell" data-cell="6" aria-label="Cell 7"></button>
+              <button type="button" class="board-cell" data-cell="7" aria-label="Cell 8"></button>
+              <button type="button" class="board-cell" data-cell="8" aria-label="Cell 9"></button>
+            </div>
+            <svg class="win-line-svg" id="winLineSvg" viewBox="0 0 300 300" aria-hidden="true">
+              <line id="winLineStroke" x1="0" y1="0" x2="0" y2="0" />
+            </svg>
+            <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+          </div>
+
+          <!-- Round Result & Next-Round Confirmation Panel -->
+          <div id="roundResultBanner" class="round-result-banner hidden" aria-live="assertive">
+            <div class="result-text-block">
+              <h2 id="roundResultTitle"></h2>
+              <p id="roundResultSub"></p>
+            </div>
+            <div class="result-actions">
+              <button type="button" class="btn btn-secondary" id="downloadBoardBtn" data-i18n="downloadBoardBtn"></button>
+              <button type="button" class="btn btn-primary" id="nextRoundBtn" data-i18n="nextRoundBtn"></button>
+            </div>
+          </div>
+
+          <!-- Active Gameplay Controls -->
+          <div class="game-controls">
+            <button type="button" class="btn btn-secondary" id="undoBtn" data-i18n="undoBtn"></button>
+            <button type="button" class="btn btn-ghost" id="restartRoundBtn" data-i18n="restartRoundBtn"></button>
+            <button type="button" class="btn btn-ghost btn-danger-text" id="quitMatchBtn" data-i18n="quitMatchBtn"></button>
+          </div>
+        </div>
+      </section>
+
       
+
   </main>
   </div>
 </body>
