@@ -295,6 +295,637 @@
     }
 }
 
-    
+      // =========================================================================
+  // Dashboard
+  // =========================================================================
+  function renderDashboard() {
+    $('dashStatMatches').textContent = String(appData.matches.length);
+    $('dashStatProfiles').textContent = String(appData.profiles.length);
+
+    if (appData.matches.length > 0) {
+      const latest = appData.matches[0];
+      const diffMap = I18n.getDifficultyMap(appData.settings.language);
+      if (latest.winnerSide === 'DRAW') {
+        $('dashStatWinner').textContent = t('roundDrawTitle');
+      } else {
+        $('dashStatWinner').textContent = storage.resolvePlayerName(appData, latest.players[latest.winnerSide], diffMap);
+      }
+    } else {
+      $('dashStatWinner').textContent = '—';
+    }
+
+    const recentBox = $('dashRecentMatches');
+    recentBox.innerHTML = '';
+    if (appData.matches.length === 0) {
+      recentBox.appendChild(el('div', 'empty-state', t('noMatchesYet')));
+      return;
+    }
+
+    const diffMap = I18n.getDifficultyMap(appData.settings.language);
+    const slice = appData.matches.slice(0, 3);
+    for (let i = 0; i < slice.length; i++) {
+      const m = slice[i];
+      const nameX = storage.resolvePlayerName(appData, m.players.X, diffMap);
+      const nameO = storage.resolvePlayerName(appData, m.players.O, diffMap);
+      const winnerLabel = m.winnerSide === 'DRAW'
+        ? t('roundDrawTitle')
+        : storage.resolvePlayerName(appData, m.players[m.winnerSide], diffMap);
+
+      const row = el('div', 'history-card');
+      const top = el('div', 'history-card-top');
+      const meta = el('div', 'history-meta');
+      meta.appendChild(el('div', 'history-matchup', nameX + ' (' + m.scores.X + ') vs ' + nameO + ' (' + m.scores.O + ')'));
+      const sub = el('div', 'history-sub');
+      sub.appendChild(el('span', '', formatDateTime(m.createdAt)));
+      sub.appendChild(el('span', '', m.mode === 'pvc' ? t('modePvCShort') + ' • ' + getDifficultyDisplay(m.difficulty) : t('modePvPShort')));
+      meta.appendChild(sub);
+
+      const right = el('div', 'history-right');
+      right.appendChild(el('span', 'badge badge-round', t('matchWinnerPrefix') + ' ' + winnerLabel));
+      top.appendChild(meta);
+      top.appendChild(right);
+      row.appendChild(top);
+      recentBox.appendChild(row);
+    }
+  }
+
+  // =========================================================================
+  // Setup View
+  // =========================================================================
+  function populateProfileSelect(selectEl) {
+    const current = selectEl.value;
+    selectEl.innerHTML = '';
+    const optNew = document.createElement('option');
+    optNew.value = '';
+    optNew.textContent = t('newProfileOption');
+    selectEl.appendChild(optNew);
+
+    for (let i = 0; i < appData.profiles.length; i++) {
+      const p = appData.profiles[i];
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name;
+      selectEl.appendChild(opt);
+    }
+    if (current) selectEl.value = current;
+  }
+
+  function renderSetupView() {
+    const isPvC = uiState.setupMode === 'pvc';
+    $('setupTitle').textContent = isPvC ? t('setupPvCTitle') : t('setupPvPTitle');
+    $('setupPvPFields').classList.toggle('hidden', isPvC);
+    $('setupPvCFields').classList.toggle('hidden', !isPvC);
+
+    populateProfileSelect($('pvpProfileX'));
+    populateProfileSelect($('pvpProfileO'));
+    populateProfileSelect($('pvcProfileSelect'));
+
+    if (!$('pvpNameX').value.trim()) $('pvpNameX').value = t('defaultPlayerX');
+    if (!$('pvpNameO').value.trim()) $('pvpNameO').value = t('defaultPlayerO');
+    if (!$('pvcHumanName').value.trim()) $('pvcHumanName').value = t('defaultHumanName');
+
+    syncActiveButtons('[data-pvp-starter]', 'data-pvp-starter', uiState.pvpStarter);
+    syncActiveButtons('[data-human-symbol]', 'data-human-symbol', uiState.pvcHumanSymbol);
+    syncActiveButtons('[data-difficulty]', 'data-difficulty', uiState.pvcDifficulty);
+    syncActiveButtons('[data-pvc-starter]', 'data-pvc-starter', uiState.pvcStarter);
+
+    const compSymbol = Engine.otherPlayer(uiState.pvcHumanSymbol);
+    const pill = $('compAssignedSymbol');
+    pill.textContent = compSymbol;
+    pill.className = 'symbol-pill ' + (compSymbol === 'X' ? 'symbol-x' : 'symbol-o');
+
+    if (uiState.customRounds) {
+      syncActiveButtons('[data-rounds]', 'data-rounds', 'custom');
+      $('customRoundsWrap').classList.remove('hidden');
+    } else {
+      syncActiveButtons('[data-rounds]', 'data-rounds', String(uiState.selectedRounds));
+      $('customRoundsWrap').classList.add('hidden');
+    }
+  }
+
+  function startMatchFromSetup() {
+    let totalRounds = uiState.selectedRounds;
+    if (uiState.customRounds) {
+      const parsed = parseInt($('customRoundsInput').value, 10);
+      totalRounds = (Number.isInteger(parsed) && parsed >= 1 && parsed <= 25) ? parsed : 3;
+    }
+
+    const mode = uiState.setupMode;
+    let players;
+    let difficulty = null;
+    let initialStarter;
+    let humanSymbol = null;
+
+    if (mode === 'pvp') {
+      const rawX = Storage.sanitizeName($('pvpNameX').value, t('defaultPlayerX'));
+      const rawO = Storage.sanitizeName($('pvpNameO').value, t('defaultPlayerO'));
+      const profX = storage.ensureProfile(appData, rawX, $('pvpProfileX').value || null);
+      const profO = storage.ensureProfile(appData, rawO, $('pvpProfileO').value || null);
+      storage.save(appData);
+
+      players = {
+        X: { id: profX.id, name: profX.name, isComputer: false, difficulty: null },
+        O: { id: profO.id, name: profO.name, isComputer: false, difficulty: null }
+      };
+      initialStarter = uiState.pvpStarter;
+    } else {
+      difficulty = uiState.pvcDifficulty;
+      humanSymbol = uiState.pvcHumanSymbol;
+      const aiSymbol = Engine.otherPlayer(humanSymbol);
+      const rawHuman = Storage.sanitizeName($('pvcHumanName').value, t('defaultHumanName'));
+      const profHuman = storage.ensureProfile(appData, rawHuman, $('pvcProfileSelect').value || null);
+      storage.save(appData);
+
+      players = {};
+      players[humanSymbol] = {
+        id: profHuman.id,
+        name: profHuman.name,
+        isComputer: false,
+        difficulty: null
+      };
+      players[aiSymbol] = {
+        id: null,
+        name: getComputerDisplayName(difficulty),
+        isComputer: true,
+        difficulty: difficulty
+      };
+      initialStarter = uiState.pvcStarter === 'human' ? humanSymbol : aiSymbol;
+    }
+
+    matchState = {
+      id: Storage.generateId('match'),
+      createdAt: new Date().toISOString(),
+      mode: mode,
+      difficulty: difficulty,
+      humanSymbol: humanSymbol,
+      aiSymbol: humanSymbol ? Engine.otherPlayer(humanSymbol) : null,
+      totalRounds: totalRounds,
+      currentRoundNumber: 1,
+      initialStarter: initialStarter,
+      players: players,
+      scores: { X: 0, O: 0, draws: 0 },
+      completedRounds: [],
+      currentRoundCommitted: false,
+      round: Engine.createRoundState(initialStarter),
+      isComputerThinking: false,
+      turnToken: 1
+    };
+
+    audio.playNewRound();
+    switchView('game');
+    renderGameView();
+    maybeTriggerComputerTurn();
+  }
+
+   // =========================================================================
+  // Gameplay & Animations
+  // =========================================================================
+  function createMarkSVG(symbol, animatePop) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 100 100');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'mark-svg ' + (symbol === 'X' ? 'mark-x' : 'mark-o') + (animatePop ? ' mark-pop' : ''));
+
+    if (symbol === 'X') {
+      const l1 = document.createElementNS(ns, 'line');
+      l1.setAttribute('x1', '22'); l1.setAttribute('y1', '22');
+      l1.setAttribute('x2', '78'); l1.setAttribute('y2', '78');
+      l1.setAttribute('stroke', 'currentColor');
+      l1.setAttribute('stroke-width', '13');
+      l1.setAttribute('stroke-linecap', 'round');
+
+      const l2 = document.createElementNS(ns, 'line');
+      l2.setAttribute('x1', '78'); l2.setAttribute('y1', '22');
+      l2.setAttribute('x2', '22'); l2.setAttribute('y2', '78');
+      l2.setAttribute('stroke', 'currentColor');
+      l2.setAttribute('stroke-width', '13');
+      l2.setAttribute('stroke-linecap', 'round');
+
+      svg.appendChild(l1);
+      svg.appendChild(l2);
+    } else {
+      const circle = document.createElementNS(ns, 'circle');
+      circle.setAttribute('cx', '50');
+      circle.setAttribute('cy', '50');
+      circle.setAttribute('r', '29');
+      circle.setAttribute('fill', 'none');
+      circle.setAttribute('stroke', 'currentColor');
+      circle.setAttribute('stroke-width', '13');
+      svg.appendChild(circle);
+    }
+    return svg;
+  }
+
+  function spawnVanishGhost(cellIndex, playerSymbol) {
+    if (isReducedMotion()) return;
+    const cellBtn = document.querySelector('.board-cell[data-cell="' + cellIndex + '"]');
+    if (!cellBtn) return;
+    const ghost = el('div', 'vanish-ghost');
+    ghost.appendChild(createMarkSVG(playerSymbol, false));
+    cellBtn.appendChild(ghost);
+    if (vanishTimerId) clearTimeout(vanishTimerId);
+    vanishTimerId = setTimeout(function () {
+      if (ghost.parentNode) ghost.parentNode.removeChild(ghost);
+    }, 380);
+  }
+
+  function drawWinLineOverlay(winLine) {
+    const stroke = $('winLineStroke');
+    if (!winLine || winLine.length !== 3) {
+      stroke.classList.remove('animate-line');
+      stroke.setAttribute('x1', '0'); stroke.setAttribute('y1', '0');
+      stroke.setAttribute('x2', '0'); stroke.setAttribute('y2', '0');
+      return;
+    }
+
+    function center(idx) {
+      const col = idx % 3;
+      const row = Math.floor(idx / 3);
+      return { x: col * 100 + 50, y: row * 100 + 50 };
+    }
+    const p1 = center(winLine[0]);
+    const p2 = center(winLine[2]);
+
+    stroke.classList.remove('animate-line');
+    stroke.setAttribute('x1', String(p1.x));
+    stroke.setAttribute('y1', String(p1.y));
+    stroke.setAttribute('x2', String(p2.x));
+    stroke.setAttribute('y2', String(p2.y));
+    // Force reflow so SVG stroke animation restarts cleanly
+    void stroke.getBoundingClientRect();
+    stroke.classList.add('animate-line');
+  }
+
+  function launchConfetti() {
+    stopConfetti();
+    if (isReducedMotion()) return;
+
+    const canvas = $('confettiCanvas');
+    const stage = canvas.parentElement;
+    canvas.width = stage.clientWidth || 400;
+    canvas.height = stage.clientHeight || 400;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const palette = ['#38bdf8', '#fb7185', '#34d399', '#fbbf24', '#a78bfa'];
+    const particles = [];
+    for (let i = 0; i < 65; i++) {
+      particles.push({
+        x: canvas.width / 2 + (Math.random() - 0.5) * 90,
+        y: canvas.height * 0.35 + (Math.random() - 0.5) * 40,
+        vx: (Math.random() - 0.5) * 7,
+        vy: -Math.random() * 6 - 2,
+        size: Math.random() * 6 + 4,
+        color: palette[i % palette.length],
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.25,
+        life: 1
+      });
+    }
+
+    function step() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      let alive = false;
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        if (p.life <= 0) continue;
+        alive = true;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.18;
+        p.rot += p.vr;
+        p.life -= 0.014;
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+      if (alive) {
+        confettiRafId = requestAnimationFrame(step);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        confettiRafId = null;
+      }
+    }
+    confettiRafId = requestAnimationFrame(step);
+  }
+
+  function renderGameView(newlyPlacedCell) {
+    if (!matchState) return;
+    const r = matchState.round;
+    const isPvC = matchState.mode === 'pvc';
+    const diffMap = I18n.getDifficultyMap(appData.settings.language);
+
+    // Badges
+    $('gameModeBadge').textContent = isPvC
+      ? t('modePvCShort') + ' • ' + getDifficultyDisplay(matchState.difficulty)
+      : t('modePvPShort');
+    $('gameRoundBadge').textContent = t('roundLabel') + ' ' + matchState.currentRoundNumber + ' ' + t('ofLabel') + ' ' + matchState.totalRounds;
+
+    // Scoreboard Cards: In PvC show Human on A and Computer on B; in PvP show X on A and O on B
+    const sideA = isPvC ? matchState.humanSymbol : 'X';
+    const sideB = Engine.otherPlayer(sideA);
+
+    const nameA = storage.resolvePlayerName(appData, matchState.players[sideA], diffMap);
+    const nameB = isPvC
+      ? getComputerDisplayName(matchState.difficulty)
+      : storage.resolvePlayerName(appData, matchState.players[sideB], diffMap);
+
+    $('scoreSymbolA').textContent = sideA;
+    $('scoreSymbolA').className = 'symbol-badge ' + (sideA === 'X' ? 'is-x' : 'is-o');
+    $('scoreRoleA').textContent = isPvC ? t('humanLabel') : sideA;
+    $('scoreNameA').textContent = nameA;
+    $('scoreValA').textContent = String(matchState.scores[sideA]);
+
+    $('scoreSymbolB').textContent = sideB;
+    $('scoreSymbolB').className = 'symbol-badge ' + (sideB === 'X' ? 'is-x' : 'is-o');
+    $('scoreRoleB').textContent = isPvC ? t('computerWord') : sideB;
+    $('scoreNameB').textContent = nameB;
+    $('scoreValB').textContent = String(matchState.scores[sideB]);
+
+    $('scoreValDraws').textContent = String(matchState.scores.draws);
+
+    const cardA = $('scoreCardA');
+    const cardB = $('scoreCardB');
+    cardA.className = 'score-card';
+    cardB.className = 'score-card';
+
+    if (r.status === 'playing') {
+      if (r.currentPlayer === sideA) cardA.classList.add(sideA === 'X' ? 'active-turn-x' : 'active-turn-o');
+      else cardB.classList.add(sideB === 'X' ? 'active-turn-x' : 'active-turn-o');
+    } else if (r.winner === sideA) {
+      cardA.classList.add('winner-glow');
+    } else if (r.winner === sideB) {
+      cardB.classList.add('winner-glow');
+    }
+
+    // Turn status pill
+    const pill = $('turnStatusPill');
+    const statusText = $('turnStatusText');
+    pill.className = 'turn-status-pill';
+
+    if (r.status === 'finished') {
+      pill.classList.add('finished');
+      statusText.textContent = t('roundFinished');
+    } else if (isPvC) {
+      if (matchState.isComputerThinking || r.currentPlayer === matchState.aiSymbol) {
+        pill.classList.add('thinking');
+        statusText.textContent = t('computerThinking');
+      } else {
+        statusText.textContent = t('yourTurn') + ' (' + matchState.humanSymbol + ')';
+      }
+    } else {
+      const curName = r.currentPlayer === sideA ? nameA : nameB;
+      statusText.textContent = curName + ' (' + r.currentPlayer + ') • ' + t('playerTurnSuffix');
+    }
+
+    // Board cells
+    const nextVanish = r.status === 'playing' ? Engine.getNextToVanish(r, r.currentPlayer) : null;
+    const winSet = new Set(r.winLine || []);
+    const cells = document.querySelectorAll('#boardGrid .board-cell');
+    const boardBlocked = r.status !== 'playing' || (isPvC && (matchState.isComputerThinking || r.currentPlayer === matchState.aiSymbol));
+
+    for (let i = 0; i < 9; i++) {
+      const cellBtn = cells[i];
+      const mark = r.board[i];
+      // Preserve any vanishing ghost node currently animating
+      const existingGhost = cellBtn.querySelector('.vanish-ghost');
+      cellBtn.innerHTML = '';
+      if (existingGhost) cellBtn.appendChild(existingGhost);
+
+      cellBtn.className = 'board-cell';
+      if (mark) {
+        cellBtn.classList.add('occupied');
+        cellBtn.appendChild(createMarkSVG(mark, i === newlyPlacedCell));
+      }
+      if (i === nextVanish && mark === r.currentPlayer) {
+        cellBtn.classList.add('next-to-vanish');
+      }
+      if (winSet.has(i)) {
+        cellBtn.classList.add('win-cell');
+      }
+      cellBtn.disabled = boardBlocked || mark !== null;
+    }
+
+    drawWinLineOverlay(r.winLine);
+
+    // Result Banner (Explicit Next Round Confirmation)
+    const banner = $('roundResultBanner');
+    if (r.status === 'finished') {
+      banner.classList.remove('hidden');
+      banner.classList.toggle('is-draw', r.winner === 'DRAW');
+
+      if (r.winner === 'DRAW') {
+        $('roundResultTitle').textContent = t('roundDrawTitle');
+        $('roundResultSub').textContent = r.drawReason === 'repetition'
+          ? t('drawRepetitionReason')
+          : t('drawMaxMovesReason');
+      } else {
+        if (isPvC) {
+          $('roundResultTitle').textContent = r.winner === matchState.humanSymbol
+            ? t('youWonRound')
+            : t('computerWonRound');
+        } else {
+          const winName = storage.resolvePlayerName(appData, matchState.players[r.winner], diffMap);
+          $('roundResultTitle').textContent = t('playerWonRound', { name: winName });
+        }
+        $('roundResultSub').textContent = t('moveCountLabel') + ': ' + r.moveCount;
+      }
+
+      const isFinalRound = matchState.currentRoundNumber >= matchState.totalRounds;
+      $('nextRoundBtn').textContent = isFinalRound ? t('finishMatchBtn') : t('nextRoundBtn');
+    } else {
+      banner.classList.add('hidden');
+    }
+
+    // Undo availability (never available after round ends)
+    const undoAllowed = Engine.canUndo(r, matchState.mode, matchState.humanSymbol);
+    $('undoBtn').disabled = !undoAllowed;
+  }
+
+  function commitCurrentRoundIfNeeded() {
+    if (!matchState || matchState.currentRoundCommitted) return;
+    const r = matchState.round;
+    if (r.status !== 'finished') return;
+
+    matchState.currentRoundCommitted = true;
+    matchState.completedRounds.push({
+      roundNumber: matchState.currentRoundNumber,
+      startingPlayer: r.startingPlayer,
+      winnerSide: r.winner,
+      drawReason: r.drawReason,
+      winLine: r.winLine ? r.winLine.slice() : null,
+      moveCount: r.moveCount,
+      completedAt: new Date().toISOString(),
+      board: r.board.slice(),
+      queues: { X: r.queues.X.slice(), O: r.queues.O.slice() }
+    });
+  }
+
+  function handleRoundFinishedOutcome(res) {
+    if (res.winner === 'X') matchState.scores.X += 1;
+    else if (res.winner === 'O') matchState.scores.O += 1;
+    else if (res.isDraw) matchState.scores.draws += 1;
+
+    commitCurrentRoundIfNeeded();
+
+    if (res.winner === 'X' || res.winner === 'O') {
+      audio.playWin();
+      launchConfetti();
+    } else {
+      audio.playDraw();
+    }
+  }
+
+  function executeMoveAndRender(cellIndex, isComputerMove) {
+    const r = matchState.round;
+    const res = Engine.makeMove(r, cellIndex);
+    if (!res.ok) return false;
+
+    if (isComputerMove) audio.playComputerMove();
+    else audio.playPlace(res.player);
+
+    if (res.removedCell !== null) {
+      audio.playVanish();
+      spawnVanishGhost(res.removedCell, res.player);
+    }
+
+    if (r.status === 'finished') {
+      handleRoundFinishedOutcome(res);
+    }
+
+    renderGameView(cellIndex);
+    return true;
+  }
+
+  function maybeTriggerComputerTurn() {
+    if (!matchState) return;
+    if (matchState.mode !== 'pvc') return;
+    const r = matchState.round;
+    if (r.status !== 'playing') return;
+    if (r.currentPlayer !== matchState.aiSymbol) return;
+
+    cancelPendingAI();
+    const myToken = matchState.turnToken;
+    matchState.isComputerThinking = true;
+    renderGameView();
+
+    const delayMs = matchState.difficulty === 'insane' ? 320 : 480;
+    aiTimeoutId = setTimeout(function () {
+      aiTimeoutId = null;
+      if (!matchState || myToken !== matchState.turnToken) return;
+      if (matchState.round.status !== 'playing') return;
+      if (matchState.round.currentPlayer !== matchState.aiSymbol) return;
+
+      const aiMove = AI.chooseMove(matchState.round, matchState.difficulty, matchState.aiSymbol);
+      matchState.isComputerThinking = false;
+
+      if (aiMove === -1) {
+        renderGameView();
+        return;
+      }
+      executeMoveAndRender(aiMove, true);
+    }, delayMs);
+  }
+
+  function handleBoardCellClick(cellIndex) {
+    if (!matchState) return;
+    const r = matchState.round;
+    if (r.status !== 'playing') return;
+    if (matchState.mode === 'pvc') {
+      if (matchState.isComputerThinking || r.currentPlayer !== matchState.humanSymbol) {
+        return;
+      }
+    }
+
+    const ok = executeMoveAndRender(cellIndex, false);
+    if (ok && matchState.round.status === 'playing') {
+      maybeTriggerComputerTurn();
+    }
+  }
+
+  function handleUndoClick() {
+    if (!matchState) return;
+    const r = matchState.round;
+    if (r.status !== 'playing') return;
+
+    // Cancel any delayed computer move safely before mutating state
+    cancelPendingAI();
+
+    const res = Engine.undoMove(r, matchState.mode, matchState.humanSymbol);
+    if (res.ok) {
+      renderGameView();
+    }
+  }
+
+  function handleRestartRoundClick() {
+    if (!matchState) return;
+    if (matchState.round.status === 'finished') return; // Once finished, user confirms Next Round / Finish Match
+    cancelPendingAI();
+    stopConfetti();
+    matchState.round = Engine.createRoundState(matchState.round.startingPlayer);
+    audio.playNewRound();
+    renderGameView();
+    maybeTriggerComputerTurn();
+  }
+
+  function handleNextOrFinishRound() {
+    if (!matchState) return;
+    if (matchState.round.status !== 'finished') return;
+    commitCurrentRoundIfNeeded();
+    stopConfetti();
+
+    if (matchState.currentRoundNumber < matchState.totalRounds) {
+      matchState.currentRoundNumber += 1;
+      matchState.currentRoundCommitted = false;
+      const nextStarter = matchState.currentRoundNumber % 2 === 1
+        ? matchState.initialStarter
+        : Engine.otherPlayer(matchState.initialStarter);
+      matchState.round = Engine.createRoundState(nextStarter);
+      audio.playNewRound();
+      renderGameView();
+      maybeTriggerComputerTurn();
+    } else {
+      finalizeMatchAndShowSummary();
+    }
+  }
+
+  function finalizeMatchAndShowSummary() {
+    const scores = matchState.scores;
+    let winnerSide = 'DRAW';
+    if (scores.X > scores.O) winnerSide = 'X';
+    else if (scores.O > scores.X) winnerSide = 'O';
+
+    const diffMap = I18n.getDifficultyMap(appData.settings.language);
+    const winnerName = winnerSide === 'DRAW'
+      ? t('roundDrawTitle')
+      : storage.resolvePlayerName(appData, matchState.players[winnerSide], diffMap);
+
+    const savedMatch = storage.recordCompletedMatch(appData, {
+      id: matchState.id,
+      createdAt: matchState.createdAt,
+      mode: matchState.mode,
+      difficulty: matchState.difficulty,
+      totalRounds: matchState.totalRounds,
+      players: matchState.players,
+      scores: matchState.scores,
+      winnerSide: winnerSide,
+      winnerName: winnerName,
+      rounds: matchState.completedRounds
+    });
+    storage.save(appData);
+
+    uiState.lastFinishedMatch = savedMatch;
+    matchState = null;
+    switchView('summary');
+    renderSummaryView(savedMatch);
+  }
+
+  
 
 })();
