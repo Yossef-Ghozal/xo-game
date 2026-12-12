@@ -954,3 +954,79 @@ input:focus, select:focus {
   flex-wrap: wrap;
 }
 
+/* Match Summary & Mini Boards */
+.summary-hero {
+  text-align: center;
+  padding: 10px 0 22px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.trophy-icon { font-size: 3rem; margin-bottom: 6px; }
+.summary-hero h1 { margin: 0 0 6px; }
+.summary-hero p { margin: 0 0 14px; color: var(--text-muted); }
+
+.summary-scoreline {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--bg-cell);
+  border: 1px solid var(--border-strong);
+  font-weight: 800;
+}
+
+.rounds-snapshot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.round-snap-card {
+  background: var(--bg-cell);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.round-snap-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.mini-board {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  width: 114px;
+  height: 114px;
+  margin: 0 auto;
+  direction: ltr;
+}
+.mini-cell {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 0.95rem;
+}
+.mini-cell.is-x { color: var(--x-color); }
+.mini-cell.is-o { color: var(--o-color); }
+.mini-cell.is-win { background: var(--win-soft); border-color: var(--win); }
+
+.summary-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
