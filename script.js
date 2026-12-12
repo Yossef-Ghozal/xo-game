@@ -926,6 +926,286 @@
     renderSummaryView(savedMatch);
   }
 
-  
+   // =========================================================================
+  // Match Summary View
+  // =========================================================================
+  function renderSummaryView(matchRecord) {
+    if (!matchRecord) return;
+    const diffMap = I18n.getDifficultyMap(appData.settings.language);
+    const nameX = storage.resolvePlayerName(appData, matchRecord.players.X, diffMap);
+    const nameO = storage.resolvePlayerName(appData, matchRecord.players.O, diffMap);
+
+    if (matchRecord.winnerSide === 'DRAW') {
+      $('summaryWinnerHeadline').textContent = t('matchDrawLabel');
+    } else if (matchRecord.mode === 'pvc') {
+      const winnerObj = matchRecord.players[matchRecord.winnerSide];
+      $('summaryWinnerHeadline').textContent = winnerObj.isComputer
+        ? t('matchWonByComputer', { name: getComputerDisplayName(matchRecord.difficulty) })
+        : t('matchWonByYou');
+    } else {
+      const winnerName = matchRecord.winnerSide === 'X' ? nameX : nameO;
+      $('summaryWinnerHeadline').textContent = t('matchWonByPlayer', { name: winnerName });
+    }
+
+    $('summarySubtitle').textContent = (matchRecord.mode === 'pvc'
+      ? t('modePvCShort') + ' • ' + getDifficultyDisplay(matchRecord.difficulty)
+      : t('modePvPShort')) + ' • ' + formatDateTime(matchRecord.createdAt);
+
+    $('summaryScoreline').textContent = nameX + ' ' + matchRecord.scores.X + ' — ' + matchRecord.scores.O + ' ' + nameO +
+      (matchRecord.scores.draws > 0 ? ' (' + t('drawsLabel') + ': ' + matchRecord.scores.draws + ')' : '');
+
+    const list = $('summaryRoundsList');
+    list.innerHTML = '';
+    for (let i = 0; i < matchRecord.rounds.length; i++) {
+      const rd = matchRecord.rounds[i];
+      const card = el('div', 'round-snap-card');
+      const head = el('div', 'round-snap-head');
+      head.appendChild(el('span', '', t('roundLabel') + ' ' + rd.roundNumber));
+
+      let rdRes;
+      if (rd.winnerSide === 'DRAW') rdRes = t('roundDrawTitle');
+      else if (matchRecord.mode === 'pvc') {
+        rdRes = matchRecord.players[rd.winnerSide].isComputer ? t('computerWord') : t('humanLabel');
+      } else {
+        rdRes = rd.winnerSide === 'X' ? nameX : nameO;
+      }
+      head.appendChild(el('span', 'badge', rdRes));
+      card.appendChild(head);
+      card.appendChild(createMiniBoardElement(rd));
+
+      const dlBtn = el('button', 'btn btn-secondary btn-sm btn-block', t('downloadBoardBtn'));
+      dlBtn.type = 'button';
+      dlBtn.addEventListener('click', (function (m, rItem) {
+        return function () { triggerRoundBoardDownload(m, rItem); };
+      })(matchRecord, rd));
+      card.appendChild(dlBtn);
+      list.appendChild(card);
+    }
+  }
+
+  // =========================================================================
+  // History View
+  // =========================================================================
+  function renderHistoryView() {
+    const playerFilter = $('historyFilterPlayer');
+    const prevPlayer = playerFilter.value || 'all';
+    playerFilter.innerHTML = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = 'all';
+    allOpt.textContent = t('filterPlayerAll');
+    playerFilter.appendChild(allOpt);
+    for (let i = 0; i < appData.profiles.length; i++) {
+      const p = appData.profiles[i];
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.name;
+      playerFilter.appendChild(opt);
+    }
+    playerFilter.value = prevPlayer;
+
+    const query = ($('historySearch').value || '').trim().toLowerCase();
+    const modeFilter = $('historyFilterMode').value;
+    const diffFilter = $('historyFilterDiff').value;
+    const selectedPlayerId = playerFilter.value;
+
+    const diffMap = I18n.getDifficultyMap(appData.settings.language);
+    const filtered = appData.matches.filter(function (m) {
+      if (modeFilter !== 'all' && m.mode !== modeFilter) return false;
+      if (diffFilter !== 'all') {
+        if (m.mode !== 'pvc' || m.difficulty !== diffFilter) return false;
+      }
+      if (selectedPlayerId !== 'all') {
+        if (m.players.X.id !== selectedPlayerId && m.players.O.id !== selectedPlayerId) return false;
+      }
+      if (query) {
+        const nameX = storage.resolvePlayerName(appData, m.players.X, diffMap).toLowerCase();
+        const nameO = storage.resolvePlayerName(appData, m.players.O, diffMap).toLowerCase();
+        const snapX = (m.players.X.name || '').toLowerCase();
+        const snapO = (m.players.O.name || '').toLowerCase();
+        const winText = (m.winnerName || '').toLowerCase();
+        if (!nameX.includes(query) && !nameO.includes(query) && !snapX.includes(query) && !snapO.includes(query) && !winText.includes(query)) {
+          return false;
+        }
+      }
+      return true;
+    });
+
+    const list = $('historyList');
+    list.innerHTML = '';
+
+    if (filtered.length === 0) {
+      list.appendChild(el('div', 'empty-state', t('noHistoryMatches')));
+      return;
+    }
+
+    for (let i = 0; i < filtered.length; i++) {
+      const m = filtered[i];
+      const nameX = storage.resolvePlayerName(appData, m.players.X, diffMap);
+      const nameO = storage.resolvePlayerName(appData, m.players.O, diffMap);
+      const winnerLabel = m.winnerSide === 'DRAW'
+        ? t('roundDrawTitle')
+        : storage.resolvePlayerName(appData, m.players[m.winnerSide], diffMap);
+
+      const card = el('article', 'history-card');
+      const top = el('div', 'history-card-top');
+      const meta = el('div', 'history-meta');
+      meta.appendChild(el('div', 'history-matchup', nameX + ' (X) vs ' + nameO + ' (O)'));
+
+      const sub = el('div', 'history-sub');
+      sub.appendChild(el('span', '', formatDateTime(m.createdAt)));
+      sub.appendChild(el('span', '', m.mode === 'pvc' ? t('modePvCShort') + ' • ' + getDifficultyDisplay(m.difficulty) : t('modePvPShort')));
+      sub.appendChild(el('span', '', m.totalRounds + ' ' + t('roundsUnit')));
+      sub.appendChild(el('span', '', t('scoreLabel') + ' ' + m.scores.X + '–' + m.scores.O + (m.scores.draws ? ' (' + m.scores.draws + ')' : '')));
+      meta.appendChild(sub);
+
+      const right = el('div', 'history-right');
+      right.appendChild(el('span', 'badge badge-round', t('matchWinnerPrefix') + ' ' + winnerLabel));
+
+      const isExpanded = uiState.expandedMatches.has(m.id);
+      const toggleBtn = el('button', 'btn btn-secondary btn-sm', isExpanded ? t('hideRoundsBtn') : t('viewRoundsBtn'));
+      toggleBtn.type = 'button';
+      toggleBtn.addEventListener('click', (function (matchId) {
+        return function () {
+          if (uiState.expandedMatches.has(matchId)) uiState.expandedMatches.delete(matchId);
+          else uiState.expandedMatches.add(matchId);
+          renderHistoryView();
+        };
+      })(m.id));
+      right.appendChild(toggleBtn);
+
+      top.appendChild(meta);
+      top.appendChild(right);
+      card.appendChild(top);
+
+      if (isExpanded) {
+        const drawer = el('div', 'history-rounds-drawer');
+        const grid = el('div', 'rounds-snapshot-grid');
+        for (let rIdx = 0; rIdx < m.rounds.length; rIdx++) {
+          const rd = m.rounds[rIdx];
+          const rCard = el('div', 'round-snap-card');
+          const rHead = el('div', 'round-snap-head');
+          rHead.appendChild(el('span', '', t('roundLabel') + ' ' + rd.roundNumber));
+          const rdWinner = rd.winnerSide === 'DRAW'
+            ? t('roundDrawTitle')
+            : storage.resolvePlayerName(appData, m.players[rd.winnerSide], diffMap);
+          rHead.appendChild(el('span', 'badge', rdWinner));
+          rCard.appendChild(rHead);
+          rCard.appendChild(createMiniBoardElement(rd));
+
+          const dlBtn = el('button', 'btn btn-secondary btn-sm btn-block', t('downloadBoardBtn'));
+          dlBtn.type = 'button';
+          dlBtn.addEventListener('click', (function (matchObj, roundObj) {
+            return function () { triggerRoundBoardDownload(matchObj, roundObj); };
+          })(m, rd));
+          rCard.appendChild(dlBtn);
+          grid.appendChild(rCard);
+        }
+        drawer.appendChild(grid);
+        card.appendChild(drawer);
+      }
+
+      list.appendChild(card);
+    }
+  }
+
+  // =========================================================================
+  // Profiles View
+  // =========================================================================
+  function renderProfilesView() {
+    const list = $('profilesList');
+    list.innerHTML = '';
+
+    if (appData.profiles.length === 0) {
+      list.appendChild(el('div', 'empty-state', t('noProfilesYet')));
+      return;
+    }
+
+    for (let i = 0; i < appData.profiles.length; i++) {
+      const prof = appData.profiles[i];
+      const card = el('article', 'profile-card');
+
+      if (uiState.editingProfileId === prof.id) {
+        const editRow = el('div', 'profile-rename-row');
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 32;
+        input.value = prof.name;
+
+        const saveBtn = el('button', 'btn btn-primary btn-sm', t('saveBtn'));
+        saveBtn.type = 'button';
+        saveBtn.addEventListener('click', (function (pId, inp) {
+          return function () {
+            const res = storage.renameProfile(appData, pId, inp.value);
+            if (!res.ok) {
+              showToast(t('toastInvalidName'), 'warn');
+              return;
+            }
+            storage.save(appData);
+            uiState.editingProfileId = null;
+            showToast(t('toastProfileRenamed'), 'win');
+            renderProfilesView();
+          };
+        })(prof.id, input));
+
+        const cancelBtn = el('button', 'btn btn-ghost btn-sm', t('cancelBtn'));
+        cancelBtn.type = 'button';
+        cancelBtn.addEventListener('click', function () {
+          uiState.editingProfileId = null;
+          renderProfilesView();
+        });
+
+        editRow.appendChild(input);
+        editRow.appendChild(saveBtn);
+        editRow.appendChild(cancelBtn);
+        card.appendChild(editRow);
+      } else {
+        const head = el('div', 'profile-card-head');
+        head.appendChild(el('h3', '', prof.name));
+        const renameBtn = el('button', 'btn btn-ghost btn-sm', t('renameBtn'));
+        renameBtn.type = 'button';
+        renameBtn.addEventListener('click', (function (pId) {
+          return function () {
+            uiState.editingProfileId = pId;
+            renderProfilesView();
+          };
+        })(prof.id));
+        head.appendChild(renameBtn);
+        card.appendChild(head);
+      }
+
+      const statsGrid = el('div', 'profile-stats-grid');
+      const items = [
+        [t('statMatchesPlayed'), prof.stats.matchesPlayed],
+        [t('statMatchesWon'), prof.stats.matchesWon],
+        [t('statMatchesLost'), prof.stats.matchesLost],
+        [t('statMatchesDrawn'), prof.stats.matchesDrawn],
+        [t('statRoundsWon'), prof.stats.roundsWon + '/' + prof.stats.roundsPlayed],
+        [t('statWinRate'), storage.getWinRate(prof) + '%']
+      ];
+      for (let k = 0; k < items.length; k++) {
+        const box = el('div', 'p-stat');
+        box.appendChild(el('span', '', items[k][0]));
+        box.appendChild(el('strong', '', items[k][1]));
+        statsGrid.appendChild(box);
+      }
+      card.appendChild(statsGrid);
+
+      // Separate computer difficulty breakdown
+      card.appendChild(el('div', 'sub-label', t('vsComputerBreakdown')));
+      const vsTable = el('div', 'vs-comp-table');
+      const diffs = ['easy', 'mid', 'hard', 'insane'];
+      for (let dIdx = 0; dIdx < diffs.length; dIdx++) {
+        const dKey = diffs[dIdx];
+        const vs = prof.stats.vsComputer[dKey];
+        const pill = el('div', 'vs-comp-pill');
+        pill.appendChild(el('span', '', getDifficultyDisplay(dKey)));
+        pill.appendChild(el('strong', '', vs.matchesWon + 'W / ' + vs.matchesPlayed));
+        vsTable.appendChild(pill);
+      }
+      card.appendChild(vsTable);
+
+      list.appendChild(card);
+    }
+  }
 
 })();
