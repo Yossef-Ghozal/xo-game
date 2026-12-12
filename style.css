@@ -568,3 +568,58 @@ input:focus, select:focus {
   gap: 6px;
 }
 
+/* 4 Distinct Difficulty Cards */
+.difficulty-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.diff-card {
+  text-align: start;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 2px solid var(--border);
+  background: var(--bg-cell);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.16s, border-color 0.18s, box-shadow 0.18s, background 0.18s;
+}
+.diff-card:hover { transform: translateY(-2px); }
+
+.diff-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.diff-icon { font-size: 1.35rem; }
+.diff-tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+.diff-name { font-size: 1.06rem; }
+.diff-desc { margin: 0; font-size: 0.82rem; color: var(--text-muted); }
+
+.diff-easy.active { border-color: var(--easy); background: rgba(34, 197, 94, 0.11); box-shadow: 0 0 0 1px var(--easy); }
+.diff-easy .diff-tag { color: var(--easy); }
+
+.diff-mid.active { border-color: var(--mid); background: rgba(56, 189, 248, 0.11); box-shadow: 0 0 0 1px var(--mid); }
+.diff-mid .diff-tag { color: var(--mid); }
+
+.diff-hard.active { border-color: var(--hard); background: rgba(245, 158, 11, 0.11); box-shadow: 0 0 0 1px var(--hard); }
+.diff-hard .diff-tag { color: var(--hard); }
+
+.diff-insane.active { border-color: var(--insane); background: rgba(244, 63, 94, 0.12); box-shadow: 0 0 0 1px var(--insane); }
+.diff-insane .diff-tag { color: var(--insane); }
+
+.setup-submit-row {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 6px;
+}
