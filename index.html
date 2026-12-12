@@ -45,7 +45,90 @@
     </header>
 
     <main class="main-content">
-    <!-- Add each new feature section above this placeholder. -->
+          <!-- 1. DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view active" aria-labelledby="heroTitle">
+        <div class="hero-card">
+          <div class="hero-copy">
+            <h1 id="heroTitle" data-i18n="heroTitle">تيك تاك تو المتلاشية</h1>
+            <p id="heroDesc" data-i18n="heroDesc"></p>
+            <div class="hero-cta-grid">
+              <button type="button" class="mode-quick-card pvp-accent" id="dashPlayPvP">
+                <div class="mode-quick-icon" aria-hidden="true">⚔️</div>
+                <div>
+                  <h3 data-i18n="quickPlayPvP"></h3>
+                  <p data-i18n="quickPlayPvPDesc"></p>
+                </div>
+              </button>
+              <button type="button" class="mode-quick-card pvc-accent" id="dashPlayPvC">
+                <div class="mode-quick-icon" aria-hidden="true">🤖</div>
+                <div>
+                  <h3 data-i18n="quickPlayPvC"></h3>
+                  <p data-i18n="quickPlayPvCDesc"></p>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-strip">
+          <div class="stat-tile">
+            <span class="stat-label" data-i18n="statTotalMatches"></span>
+            <strong class="stat-value" id="dashStatMatches">0</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label" data-i18n="statTotalProfiles"></span>
+            <strong class="stat-value" id="dashStatProfiles">0</strong>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-label" data-i18n="statRecentWinner"></span>
+            <strong class="stat-value stat-text" id="dashStatWinner">—</strong>
+          </div>
+        </div>
+
+        <!-- Vanishing Rules Instructional Section -->
+        <section class="card rules-section">
+          <h2 class="section-title" data-i18n="rulesTitle"></h2>
+          <div class="rules-grid">
+            <article class="rule-item">
+              <span class="rule-num">1</span>
+              <div>
+                <h3 data-i18n="rule1Title"></h3>
+                <p data-i18n="rule1Desc"></p>
+              </div>
+            </article>
+            <article class="rule-item">
+              <span class="rule-num">2</span>
+              <div>
+                <h3 data-i18n="rule2Title"></h3>
+                <p data-i18n="rule2Desc"></p>
+              </div>
+            </article>
+            <article class="rule-item">
+              <span class="rule-num">3</span>
+              <div>
+                <h3 data-i18n="rule3Title"></h3>
+                <p data-i18n="rule3Desc"></p>
+              </div>
+            </article>
+            <article class="rule-item">
+              <span class="rule-num">4</span>
+              <div>
+                <h3 data-i18n="rule4Title"></h3>
+                <p data-i18n="rule4Desc"></p>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- Recent Matches Preview -->
+        <section class="card">
+          <div class="section-header-row">
+            <h2 class="section-title" data-i18n="recentMatchesTitle"></h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="dashViewHistoryBtn" data-i18n="viewAllHistory"></button>
+          </div>
+          <div id="dashRecentMatches" class="recent-list"></div>
+        </section>
+      </section>
   </main>
   </div>
 </body>
