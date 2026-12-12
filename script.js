@@ -1208,4 +1208,295 @@
     }
   }
 
+ // =========================================================================
+  // JSON Export / Import
+  // =========================================================================
+  function triggerJsonExport() {
+    const jsonStr = storage.exportJSON(appData);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'vanishing-xo-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    showToast(t('toastExportSuccess'), 'win');
+  }
+
+  function handleJsonImportFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function () {
+      const res = storage.importJSON(String(reader.result || ''));
+      if (!res.ok) {
+        showToast(t('toastImportInvalid'), 'warn');
+        return;
+      }
+      appData = res.data;
+      storage.save(appData);
+      applySettings();
+      showToast(t('toastImportSuccess'), 'win');
+    };
+    reader.readAsText(file);
+  }
+
+  // =========================================================================
+  // Event Wiring
+  // =========================================================================
+  function bindEvents() {
+    // Top navigation
+    $('brandBtn').addEventListener('click', function () { switchView('dashboard'); });
+    const navBtns = document.querySelectorAll('.nav-btn');
+    for (let i = 0; i < navBtns.length; i++) {
+      navBtns[i].addEventListener('click', function () {
+        switchView(this.getAttribute('data-view'));
+      });
+    }
+
+    // Header quick toggles
+    $('quickSoundBtn').addEventListener('click', function () {
+      appData.settings.soundEnabled = !appData.settings.soundEnabled;
+      saveAndApplySettings();
+    });
+    $('quickThemeBtn').addEventListener('click', function () {
+      appData.settings.theme = appData.settings.theme === 'dark' ? 'light' : 'dark';
+      saveAndApplySettings();
+    });
+    $('quickLangBtn').addEventListener('click', function () {
+      appData.settings.language = appData.settings.language === 'ar' ? 'en' : 'ar';
+      saveAndApplySettings();
+    });
+
+    // Dashboard shortcuts
+    $('dashPlayPvP').addEventListener('click', function () {
+      uiState.setupMode = 'pvp';
+      switchView('setup');
+    });
+    $('dashPlayPvC').addEventListener('click', function () {
+      uiState.setupMode = 'pvc';
+      switchView('setup');
+    });
+    $('dashViewHistoryBtn').addEventListener('click', function () {
+      switchView('history');
+    });
+
+    // Mode Selection
+    $('selectPvPBtn').addEventListener('click', function () {
+      uiState.setupMode = 'pvp';
+      switchView('setup');
+    });
+    $('selectPvCBtn').addEventListener('click', function () {
+      uiState.setupMode = 'pvc';
+      switchView('setup');
+    });
+
+    // Setup Form Controls
+    $('setupBackBtn').addEventListener('click', function () { switchView('mode'); });
+
+    $('pvpProfileX').addEventListener('change', function () {
+      const p = appData.profiles.find(function (item) { return item.id === this.value; }, this);
+      if (p) $('pvpNameX').value = p.name;
+    });
+    $('pvpProfileO').addEventListener('change', function () {
+      const p = appData.profiles.find(function (item) { return item.id === this.value; }, this);
+      if (p) $('pvpNameO').value = p.name;
+    });
+    $('pvcProfileSelect').addEventListener('change', function () {
+      const p = appData.profiles.find(function (item) { return item.id === this.value; }, this);
+      if (p) $('pvcHumanName').value = p.name;
+    });
+
+    const pvpStarters = document.querySelectorAll('[data-pvp-starter]');
+    for (let i = 0; i < pvpStarters.length; i++) {
+      pvpStarters[i].addEventListener('click', function () {
+        uiState.pvpStarter = this.getAttribute('data-pvp-starter');
+        syncActiveButtons('[data-pvp-starter]', 'data-pvp-starter', uiState.pvpStarter);
+      });
+    }
+
+    const humanSymBtns = document.querySelectorAll('[data-human-symbol]');
+    for (let i = 0; i < humanSymBtns.length; i++) {
+      humanSymBtns[i].addEventListener('click', function () {
+        uiState.pvcHumanSymbol = this.getAttribute('data-human-symbol');
+        renderSetupView();
+      });
+    }
+
+    const diffCards = document.querySelectorAll('[data-difficulty]');
+    for (let i = 0; i < diffCards.length; i++) {
+      diffCards[i].addEventListener('click', function () {
+        uiState.pvcDifficulty = this.getAttribute('data-difficulty');
+        syncActiveButtons('[data-difficulty]', 'data-difficulty', uiState.pvcDifficulty);
+      });
+    }
+
+    const pvcStarters = document.querySelectorAll('[data-pvc-starter]');
+    for (let i = 0; i < pvcStarters.length; i++) {
+      pvcStarters[i].addEventListener('click', function () {
+        uiState.pvcStarter = this.getAttribute('data-pvc-starter');
+        syncActiveButtons('[data-pvc-starter]', 'data-pvc-starter', uiState.pvcStarter);
+      });
+    }
+
+    const roundBtns = document.querySelectorAll('[data-rounds]');
+    for (let i = 0; i < roundBtns.length; i++) {
+      roundBtns[i].addEventListener('click', function () {
+        const val = this.getAttribute('data-rounds');
+        if (val === 'custom') {
+          uiState.customRounds = true;
+        } else {
+          uiState.customRounds = false;
+          uiState.selectedRounds = parseInt(val, 10);
+        }
+        renderSetupView();
+      });
+    }
+
+    $('setupForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      startMatchFromSetup();
+    });
+
+    // Gameplay Controls
+    const cells = document.querySelectorAll('#boardGrid .board-cell');
+    for (let i = 0; i < cells.length; i++) {
+      cells[i].addEventListener('click', function () {
+        const idx = parseInt(this.getAttribute('data-cell'), 10);
+        handleBoardCellClick(idx);
+      });
+    }
+
+    $('toggleInGameRulesBtn').addEventListener('click', function () {
+      const drawer = $('inGameRulesDrawer');
+      const isHidden = drawer.classList.toggle('hidden');
+      this.setAttribute('aria-expanded', String(!isHidden));
+    });
+
+    $('undoBtn').addEventListener('click', handleUndoClick);
+    $('restartRoundBtn').addEventListener('click', handleRestartRoundClick);
+    $('quitMatchBtn').addEventListener('click', function () {
+      showConfirm(t('confirmQuitMatch')).then(function (yes) {
+        if (!yes) return;
+        cancelPendingAI();
+        stopConfetti();
+        matchState = null;
+        switchView('mode');
+      });
+    });
+
+    $('downloadBoardBtn').addEventListener('click', function () {
+      if (!matchState || matchState.completedRounds.length === 0) return;
+      const latestRound = matchState.completedRounds[matchState.completedRounds.length - 1];
+      triggerRoundBoardDownload(matchState, latestRound);
+    });
+
+    $('nextRoundBtn').addEventListener('click', handleNextOrFinishRound);
+
+    // Summary View
+    $('summaryPlayAgainBtn').addEventListener('click', function () {
+      if (uiState.lastFinishedMatch) {
+        uiState.setupMode = uiState.lastFinishedMatch.mode;
+      }
+      switchView('setup');
+    });
+    $('summaryChangeModeBtn').addEventListener('click', function () { switchView('mode'); });
+    $('summaryGoHistoryBtn').addEventListener('click', function () { switchView('history'); });
+
+    // History View
+    $('historySearch').addEventListener('input', renderHistoryView);
+    $('historyFilterPlayer').addEventListener('change', renderHistoryView);
+    $('historyFilterMode').addEventListener('change', renderHistoryView);
+    $('historyFilterDiff').addEventListener('change', renderHistoryView);
+
+    $('exportJsonBtn').addEventListener('click', triggerJsonExport);
+    $('importJsonBtn').addEventListener('click', function () { $('importJsonFile').click(); });
+    $('importJsonFile').addEventListener('change', function () {
+      if (this.files && this.files[0]) {
+        handleJsonImportFile(this.files[0]);
+        this.value = '';
+      }
+    });
+    $('clearHistoryBtn').addEventListener('click', function () {
+      showConfirm(t('confirmClearHistory')).then(function (yes) {
+        if (!yes) return;
+        appData.matches = [];
+        uiState.expandedMatches.clear();
+        storage.save(appData);
+        renderHistoryView();
+        renderDashboard();
+      });
+    });
+
+    // Profiles View
+    $('addProfileForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const raw = $('newProfileNameInput').value.trim();
+      if (!raw) {
+        showToast(t('toastInvalidName'), 'warn');
+        return;
+      }
+      storage.ensureProfile(appData, raw);
+      storage.save(appData);
+      $('newProfileNameInput').value = '';
+      showToast(t('toastProfileAdded'), 'win');
+      renderProfilesView();
+    });
+
+    // Settings View
+    const themeBtns = document.querySelectorAll('[data-set-theme]');
+    for (let i = 0; i < themeBtns.length; i++) {
+      themeBtns[i].addEventListener('click', function () {
+        appData.settings.theme = this.getAttribute('data-set-theme');
+        saveAndApplySettings();
+      });
+    }
+    const langBtns = document.querySelectorAll('[data-set-lang]');
+    for (let i = 0; i < langBtns.length; i++) {
+      langBtns[i].addEventListener('click', function () {
+        appData.settings.language = this.getAttribute('data-set-lang');
+        saveAndApplySettings();
+      });
+    }
+    const soundBtns = document.querySelectorAll('[data-set-sound]');
+    for (let i = 0; i < soundBtns.length; i++) {
+      soundBtns[i].addEventListener('click', function () {
+        appData.settings.soundEnabled = this.getAttribute('data-set-sound') === 'true';
+        saveAndApplySettings();
+      });
+    }
+    const motionBtns = document.querySelectorAll('[data-set-motion]');
+    for (let i = 0; i < motionBtns.length; i++) {
+      motionBtns[i].addEventListener('click', function () {
+        appData.settings.reducedMotion = this.getAttribute('data-set-motion') === 'true';
+        saveAndApplySettings();
+      });
+    }
+
+    $('settingsExportBtn').addEventListener('click', triggerJsonExport);
+    $('settingsImportBtn').addEventListener('click', function () { $('importJsonFile').click(); });
+    $('resetAllDataBtn').addEventListener('click', function () {
+      showConfirm(t('confirmResetAll')).then(function (yes) {
+        if (!yes) return;
+        appData = Storage.createDefaultData();
+        uiState.expandedMatches.clear();
+        storage.save(appData);
+        applySettings();
+      });
+    });
+  }
+
+  // =========================================================================
+  // Initialization
+  // =========================================================================
+  bindEvents();
+  applySettings();
+
+  if (storage.wasCorruptedRecovered()) {
+    storage.save(appData);
+    storage.clearCorruptionFlag();
+    showToast(t('toastCorruptedRecovered'), 'warn');
+  }
+
 })();
