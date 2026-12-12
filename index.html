@@ -449,6 +449,110 @@
         </div>
       </section>
 
+      <!-- 7. PLAYER PROFILES VIEW -->
+      <section id="view-profiles" class="view">
+        <div class="card">
+          <h1 data-i18n="profilesTitle"></h1>
+          <p class="section-subtitle" data-i18n="profilesSubtitle"></p>
+
+          <form id="addProfileForm" class="add-profile-row">
+            <input type="text" id="newProfileNameInput" maxlength="32" data-i18n-placeholder="addProfilePlaceholder" required>
+            <button type="submit" class="btn btn-primary" data-i18n="addProfileBtn"></button>
+          </form>
+
+          <div id="profilesList" class="profiles-grid"></div>
+        </div>
+      </section>
+
+            <!-- 8. SETTINGS VIEW -->
+      <section id="view-settings" class="view">
+        <div class="card settings-card">
+          <h1 data-i18n="settingsTitle"></h1>
+
+          <div class="setting-row">
+            <div>
+              <h3 data-i18n="settingThemeLabel"></h3>
+              <p data-i18n="settingThemeDesc"></p>
+            </div>
+            <div class="segmented-group">
+              <button type="button" class="seg-btn" data-set-theme="dark" data-i18n="themeDark"></button>
+              <button type="button" class="seg-btn" data-set-theme="light" data-i18n="themeLight"></button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3 data-i18n="settingLanguageLabel"></h3>
+              <p data-i18n="settingLanguageDesc"></p>
+            </div>
+            <div class="segmented-group">
+              <button type="button" class="seg-btn" data-set-lang="ar" data-i18n="langArabic"></button>
+              <button type="button" class="seg-btn" data-set-lang="en" data-i18n="langEnglish"></button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3 data-i18n="settingSoundLabel"></h3>
+              <p data-i18n="settingSoundDesc"></p>
+            </div>
+            <div class="segmented-group">
+              <button type="button" class="seg-btn" data-set-sound="true" data-i18n="soundOn"></button>
+              <button type="button" class="seg-btn" data-set-sound="false" data-i18n="soundOff"></button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3 data-i18n="settingMotionLabel"></h3>
+              <p data-i18n="settingMotionDesc"></p>
+            </div>
+            <div class="segmented-group">
+              <button type="button" class="seg-btn" data-set-motion="false" data-i18n="motionFull"></button>
+              <button type="button" class="seg-btn" data-set-motion="true" data-i18n="motionReduced"></button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <h3 data-i18n="settingBackupLabel"></h3>
+              <p data-i18n="settingBackupDesc"></p>
+            </div>
+            <div class="settings-backup-btns">
+              <button type="button" class="btn btn-secondary btn-sm" id="settingsExportBtn" data-i18n="exportJsonBtn"></button>
+              <button type="button" class="btn btn-secondary btn-sm" id="settingsImportBtn" data-i18n="importJsonBtn"></button>
+            </div>
+          </div>
+
+          <div class="setting-row danger-row">
+            <p class="storage-notice" data-i18n="historyStorageNotice"></p>
+            <button type="button" class="btn btn-ghost btn-danger-text" id="resetAllDataBtn" data-i18n="resetAllDataBtn"></button>
+          </div>
+        </div>
+      </section>
+
+        <!-- Confirmation Dialog Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalMessage">
+    <div class="modal-card">
+      <p id="confirmModalMessage"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="confirmCancelBtn" data-i18n="cancelBtn"></button>
+        <button type="button" class="btn btn-primary" id="confirmOkBtn" data-i18n="saveBtn"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/ai.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/i18n.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/canvas.js"></script>
+  <script defer src="script.js"></script>
+
   </main>
   </div>
 </body>
