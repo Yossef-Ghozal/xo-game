@@ -155,6 +155,143 @@
           </article>
         </div>
       </section>
+
+            <!-- 3. PLAYER SETUP & AI DIFFICULTY VIEW -->
+      <section id="view-setup" class="view">
+        <div class="card setup-card">
+          <div class="section-header-row">
+            <h1 id="setupTitle"></h1>
+            <button type="button" class="btn btn-ghost btn-sm" id="setupBackBtn" data-i18n="backBtn"></button>
+          </div>
+
+          <form id="setupForm" class="setup-form" novalidate>
+            <!-- PvP Player Fields -->
+            <div id="setupPvPFields" class="setup-block">
+              <div class="two-col-grid">
+                <div class="field-group player-box player-box-x">
+                  <label for="pvpNameX" data-i18n="playerXNameLabel"></label>
+                  <input type="text" id="pvpNameX" maxlength="32" required>
+                  <label class="sub-label" for="pvpProfileX" data-i18n="chooseSavedProfile"></label>
+                  <select id="pvpProfileX" class="profile-select"></select>
+                </div>
+
+                <div class="field-group player-box player-box-o">
+                  <label for="pvpNameO" data-i18n="playerONameLabel"></label>
+                  <input type="text" id="pvpNameO" maxlength="32" required>
+                  <label class="sub-label" for="pvpProfileO" data-i18n="chooseSavedProfile"></label>
+                  <select id="pvpProfileO" class="profile-select"></select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <span class="field-title" data-i18n="whoStartsLabel"></span>
+                <div class="segmented-group" role="radiogroup" aria-label="Starting Player">
+                  <button type="button" class="seg-btn active" data-pvp-starter="X">X</button>
+                  <button type="button" class="seg-btn" data-pvp-starter="O">O</button>
+                </div>
+                <small class="helper-note" data-i18n="starterAlternatesNote"></small>
+              </div>
+            </div>
+
+            <!-- PvC Player + AI Difficulty Fields -->
+            <div id="setupPvCFields" class="setup-block hidden">
+              <div class="two-col-grid">
+                <div class="field-group">
+                  <label for="pvcHumanName" data-i18n="humanNameLabel"></label>
+                  <input type="text" id="pvcHumanName" maxlength="32" required>
+                  <label class="sub-label" for="pvcProfileSelect" data-i18n="chooseSavedProfile"></label>
+                  <select id="pvcProfileSelect" class="profile-select"></select>
+                </div>
+
+                <div class="field-group">
+                  <span class="field-title" data-i18n="chooseSymbolLabel"></span>
+                  <div class="segmented-group" role="radiogroup" aria-label="Human Symbol">
+                    <button type="button" class="seg-btn symbol-x active" data-human-symbol="X">X</button>
+                    <button type="button" class="seg-btn symbol-o" data-human-symbol="O">O</button>
+                  </div>
+                  <div class="comp-symbol-banner">
+                    <span data-i18n="computerSymbolNote"></span>
+                    <strong id="compAssignedSymbol" class="symbol-pill symbol-o">O</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 4 Visually Distinct Difficulty Cards -->
+              <div class="field-group">
+                <span class="field-title" data-i18n="difficultyLabel"></span>
+                <div class="difficulty-grid" id="difficultyGrid">
+                  <button type="button" class="diff-card diff-easy" data-difficulty="easy">
+                    <div class="diff-card-top">
+                      <span class="diff-icon" aria-hidden="true">🌱</span>
+                      <span class="diff-tag" data-i18n="diffEasyTag"></span>
+                    </div>
+                    <strong class="diff-name" data-i18n="diffEasyName"></strong>
+                    <p class="diff-desc" data-i18n="diffEasyDesc"></p>
+                  </button>
+
+                  <button type="button" class="diff-card diff-mid active" data-difficulty="mid">
+                    <div class="diff-card-top">
+                      <span class="diff-icon" aria-hidden="true">⚡</span>
+                      <span class="diff-tag" data-i18n="diffMidTag"></span>
+                    </div>
+                    <strong class="diff-name" data-i18n="diffMidName"></strong>
+                    <p class="diff-desc" data-i18n="diffMidDesc"></p>
+                  </button>
+
+                  <button type="button" class="diff-card diff-hard" data-difficulty="hard">
+                    <div class="diff-card-top">
+                      <span class="diff-icon" aria-hidden="true">🛡️</span>
+                      <span class="diff-tag" data-i18n="diffHardTag"></span>
+                    </div>
+                    <strong class="diff-name" data-i18n="diffHardName"></strong>
+                    <p class="diff-desc" data-i18n="diffHardDesc"></p>
+                  </button>
+
+                  <button type="button" class="diff-card diff-insane" data-difficulty="insane">
+                    <div class="diff-card-top">
+                      <span class="diff-icon" aria-hidden="true">🔥</span>
+                      <span class="diff-tag" data-i18n="diffInsaneTag"></span>
+                    </div>
+                    <strong class="diff-name" data-i18n="diffInsaneName"></strong>
+                    <p class="diff-desc" data-i18n="diffInsaneDesc"></p>
+                  </button>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <span class="field-title" data-i18n="whoStartsLabel"></span>
+                <div class="segmented-group" role="radiogroup" aria-label="First Player">
+                  <button type="button" class="seg-btn active" data-pvc-starter="human" data-i18n="humanLabel"></button>
+                  <button type="button" class="seg-btn" data-pvc-starter="computer" data-i18n="computerWord"></button>
+                </div>
+                <small class="helper-note" data-i18n="starterAlternatesNote"></small>
+              </div>
+            </div>
+
+            <!-- Shared Rounds Selector -->
+            <div class="field-group">
+              <span class="field-title" data-i18n="roundsLabel"></span>
+              <div class="rounds-selector">
+                <button type="button" class="seg-btn" data-rounds="1">1</button>
+                <button type="button" class="seg-btn active" data-rounds="3">3</button>
+                <button type="button" class="seg-btn" data-rounds="5">5</button>
+                <button type="button" class="seg-btn" data-rounds="7">7</button>
+                <button type="button" class="seg-btn" data-rounds="custom" id="customRoundsBtn">Custom</button>
+              </div>
+              <div id="customRoundsWrap" class="custom-rounds-wrap hidden">
+                <label for="customRoundsInput" data-i18n="customRoundsLabel"></label>
+                <input type="number" id="customRoundsInput" min="1" max="25" value="9">
+              </div>
+            </div>
+
+            <div class="setup-submit-row">
+              <button type="submit" class="btn btn-primary btn-lg" id="startMatchBtn" data-i18n="startMatchBtn"></button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      
   </main>
   </div>
 </body>
