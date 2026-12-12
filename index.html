@@ -129,6 +129,32 @@
           <div id="dashRecentMatches" class="recent-list"></div>
         </section>
       </section>
+
+            <!-- 2. GAME MODE SELECTION VIEW -->
+      <section id="view-mode" class="view">
+        <div class="section-intro">
+          <h1 data-i18n="modeSelectTitle"></h1>
+          <p data-i18n="modeSelectSubtitle"></p>
+        </div>
+
+        <div class="mode-cards-grid">
+          <article class="card mode-card">
+            <span class="badge badge-x" data-i18n="modePvPBadge"></span>
+            <div class="mode-illustration" aria-hidden="true">👥</div>
+            <h2 data-i18n="modePvPTitle"></h2>
+            <p data-i18n="modePvPDesc"></p>
+            <button type="button" class="btn btn-primary btn-block" id="selectPvPBtn" data-i18n="selectModeBtn"></button>
+          </article>
+
+          <article class="card mode-card">
+            <span class="badge badge-o" data-i18n="modePvCBadge"></span>
+            <div class="mode-illustration" aria-hidden="true">🧠</div>
+            <h2 data-i18n="modePvCTitle"></h2>
+            <p data-i18n="modePvCDesc"></p>
+            <button type="button" class="btn btn-primary btn-block" id="selectPvCBtn" data-i18n="selectModeBtn"></button>
+          </article>
+        </div>
+      </section>
   </main>
   </div>
 </body>
