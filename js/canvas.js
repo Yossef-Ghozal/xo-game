@@ -236,8 +236,21 @@
 
   // Part 1: rendering is available now. PNG downloading is added in Part 2.
   // Keep this safe placeholder because script.js already calls this method.
-  function downloadBoardPNG() {
-    return false;
+  function downloadBoardPNG(payload, filename) {
+    const canvas = renderBoardPNG(payload);
+    if (!canvas) return false;
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      link.download = filename || 'vanishing-xo-board.png';
+      link.href = dataUrl;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return true;
+    } catch (e) {
+      return false;
+    }
   }
 
   const CanvasExport = {
