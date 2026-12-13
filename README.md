@@ -41,7 +41,6 @@ Built with HTML, CSS and vanilla JavaScript. No backend, no build step. Availabl
 | HTML5		     | Page structure 					   |
 | CSS3 	       	     | Themes, responsive layout, animations 	 	   |
 | Vanilla JavaScript | Game logic, AI, UI 				   |
-| Browser APIs       | `localStorage`, Canvas (PNG export), SVG, Web Audio |
 
 ---
 
