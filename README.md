@@ -1,4 +1,4 @@
-# Vanishing XO (إكس أو المتلاشية)
+# Vanishing XO
 
 A twist on Tic-Tac-Toe where each player can only keep **3 marks** on the board. Place a 4th mark and your oldest one disappears.
 
